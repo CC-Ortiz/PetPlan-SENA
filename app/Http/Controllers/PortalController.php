@@ -12,7 +12,7 @@ class PortalController extends Controller {
     private function ok(string $method,string $endpoint,array $data=[],string $route='dashboard') { $this->api->request($method,$endpoint,$data); return redirect()->route($route)->with('status','Operación completada.'); }
     public function dashboard() {
         $rol = $this->role();
-        $estadisticas = []; $accesos = []; $avisos = []; $citas = null; $clinicas = null;
+        $estadisticas = []; $accesos = []; $avisos = []; $citas = null; $clinicas = null; $agendaHoy = []; $porCerrar = []; $equipo = []; $citasClinica = []; $resumenClinicas = []; $cuentasAdmin = [];
         // Solo se consultan módulos disponibles en esta etapa y autorizados al rol.
         $disponible = fn($ruta) => \Illuminate\Support\Facades\Route::has($ruta);
         $consultar = function ($endpoint, $titulo) use (&$avisos) {
@@ -40,6 +40,20 @@ class PortalController extends Controller {
                 $fecha = fn($valor) => is_numeric($valor)
                     ? \Illuminate\Support\Carbon::createFromTimestampMs((int)$valor)
                     : \Illuminate\Support\Carbon::parse($valor,'America/Bogota');
+                if ($rol === 'ADMINISTRADOR') {
+                    $citasClinica = $datos;
+                    $agendaHoy = array_values(array_filter($datos,fn($c) => $fecha($c['fecha'])->toDateString()===now('America/Bogota')->toDateString()));
+                    foreach ($agendaHoy as &$fila) $fila['fecha_panel']=$fecha($fila['fecha'])->format('d/m/Y - h:i A'); unset($fila);
+                }
+                if ($rol === 'VETERINARIO') {
+                    $hoy = now('America/Bogota')->toDateString();
+                    $agendaHoy = array_values(array_filter($datos,fn($c) => $fecha($c['fecha'])->toDateString()===$hoy));
+                    $porCerrar = array_values(array_filter($datos,fn($c) => !$c['confirmacion'] && !$fecha($c['fecha_fin'])->isFuture()));
+                    foreach ($agendaHoy as &$fila) $fila['fecha_panel']=$fecha($fila['fecha'])->format('d/m/Y - h:i A'); unset($fila);
+                    foreach ($porCerrar as &$fila) $fila['fecha_panel']=$fecha($fila['fecha'])->format('d/m/Y - h:i A'); unset($fila);
+                    usort($agendaHoy,fn($a,$b)=>$fecha($a['fecha'])->getTimestamp()<=>$fecha($b['fecha'])->getTimestamp());
+                    usort($porCerrar,fn($a,$b)=>$fecha($b['fecha'])->getTimestamp()<=>$fecha($a['fecha'])->getTimestamp());
+                }
                 $citas = array_values(array_filter($datos,fn($c) => $fecha($c['fecha'])->isFuture()));
                 usort($citas,fn($a,$b) => $fecha($a['fecha'])->getTimestamp() <=> $fecha($b['fecha'])->getTimestamp());
                 foreach ($citas as &$cita) $cita['fecha_panel'] = $fecha($cita['fecha'])->format('d/m/Y - h:i A');
@@ -48,8 +62,17 @@ class PortalController extends Controller {
                 $confirmadas = count($citas)-$pendientes;
                 $citas = array_slice($citas,0,5);
             }
-            $stat('Próximas Citas Pendientes','📅','light-green-bg','citas.index',$pendientes ?? null);
-            $stat('Próximas Citas Confirmadas','✅','outline-bg','citas.index',$confirmadas ?? null);
+            if ($rol === 'VETERINARIO') {
+                $stat('Atenciones de hoy','🩺','green-bg','citas.index',$datos===null?null:count($agendaHoy));
+                $stat('Por confirmar al finalizar','⏱','light-green-bg','citas.index',$datos===null?null:count($porCerrar));
+                $stat('Atenciones confirmadas','✅','outline-bg','citas.index',$datos===null?null:count(array_filter($datos,fn($c)=>$c['confirmacion'])));
+            } elseif ($rol === 'ADMINISTRADOR') {
+                $stat('Citas del día','📅','green-bg','citas.index',$datos===null?null:count($agendaHoy));
+                $stat('Atenciones pendientes','⏱','light-green-bg','citas.index',$datos===null?null:count(array_filter($datos,fn($c)=>!$c['confirmacion'])));
+            } else {
+                $stat('Próximas citas pendientes','📅','light-green-bg','citas.index',$pendientes ?? null);
+                $stat('Citas confirmadas','✅','outline-bg','citas.index',$datos===null?null:count(array_filter($datos,fn($c)=>$c['confirmacion'])));
+            }
             if ($rol === 'USUARIO') $acceso('Agendar Cita','Programa una atención veterinaria.','📅','citas.create');
             else $acceso('Consultar Citas','Revisa la agenda de tu veterinaria.','📅','citas.index');
         }
@@ -59,7 +82,11 @@ class PortalController extends Controller {
         if ($disponible('veterinarias.index')) {
             if ($rol === 'SUPERADMINISTRADOR') {
                 $datos = $consultar('/veterinarias','las veterinarias');
+                $resumenClinicas=$datos??[];
+                $cuentasAdmin=$consultar('/administradores','los administradores')??[];
                 $clinicas = $datos === null ? null : array_values(array_filter($datos,fn($c) => $c['estado']==='Pendiente'));
+                $stat('Veterinarias aprobadas','🏥','green-bg','veterinarias.index',$datos===null?null:count(array_filter($datos,fn($c)=>$c['estado']==='Aprobada')));
+                $stat('Administradores','👤','outline-bg','cuentas',count($cuentasAdmin));
                 $stat('Veterinarias Registradas','🏥','green-bg','veterinarias.index',$datos === null ? null : count($datos));
                 $stat('Por Aprobar','📋','light-green-bg','veterinarias.index',$clinicas === null ? null : count($clinicas));
                 if ($clinicas !== null) $clinicas = array_slice($clinicas,0,5);
@@ -68,12 +95,14 @@ class PortalController extends Controller {
         }
         if (in_array($rol,['ADMINISTRADOR','SUPERADMINISTRADOR'],true) && $disponible('cuentas')) {
             $veterinarios = $consultar('/veterinarios','los veterinarios');
+            if ($rol==='ADMINISTRADOR') $equipo=$veterinarios??[];
             $stat('Veterinarios','🩺','outline-bg','cuentas',$veterinarios === null ? null : count($veterinarios));
             $acceso('Gestión de Cuentas','Administra las cuentas autorizadas.','👥','cuentas');
         }
         if (in_array($rol,['VETERINARIO','ADMINISTRADOR'],true)) $acceso('Disponibilidad','Configura los horarios de atención.','🕒','agenda.configuracion');
         $acceso('Mi Perfil','Consulta o actualiza tus datos personales.','👤','perfil');
-        return view('portal.dashboard',compact('estadisticas','accesos','avisos','citas','clinicas'));
+        $vista = match($rol){'VETERINARIO'=>'portal.dashboard-veterinario','ADMINISTRADOR'=>'portal.dashboard-administrador','SUPERADMINISTRADOR'=>'portal.dashboard-superadministrador',default=>'portal.dashboard'};
+        return view($vista,compact('estadisticas','accesos','avisos','citas','clinicas','agendaHoy','porCerrar','equipo','citasClinica','resumenClinicas','cuentasAdmin'));
     }
     public function perfil() { return view('portal.perfil',['usuario'=>$this->get('/me')]); }
     public function editarPerfil(Request $r) { return $this->ok('PUT','/perfil',$r->only('nombres','apellidos','numero_contacto'),'perfil'); }

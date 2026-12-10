@@ -98,3 +98,21 @@
 .pp-portal .stats-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
 .pp-portal .btn-outline { border-color:var(--primary); color:var(--primary); background:white; }
 .pp-portal .pp-panel > .pp-form, .pp-portal .pp-panel > form { margin-top:.75rem; }
+
+/* Roles diferentes */
+.pp-role-veterinario { --primary:#215b91; --primary-dark:#173f69; --primary-light:#a8c9eb; --bg-light:#eef5fc; --role-tint:#dbeafe; --role-soft:#f1f7ff; }
+.pp-role-hero { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; background:var(--role-soft,#f0faf6); border:1px solid var(--primary-light); border-left:5px solid var(--primary); border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
+.pp-role-hero h2 { font-size:clamp(1.3rem,3vw,1.9rem); margin:.35rem 0 .65rem; }
+.pp-role-hero p { margin:0; max-width:650px; color:var(--text-dark); }
+.pp-eyebrow { font-size:.75rem; font-weight:700; letter-spacing:.1em; color:var(--primary-dark); }
+.pp-dashboard-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:1rem; align-items:start; }
+.pp-portal[class*="pp-role-"] .nav-btn.active,.pp-portal[class*="pp-role-"] .nav-btn:hover { background:var(--role-tint,#d9f2ef); color:var(--primary-dark); }
+.pp-portal[class*="pp-role-"] .green-bg,.pp-portal[class*="pp-role-"] .avatar { background:var(--primary); color:white; }
+.pp-portal[class*="pp-role-"] .light-green-bg,.pp-portal[class*="pp-role-"] .activity-icon { background:var(--role-tint,#d9f2ef); color:var(--primary-dark); }
+.pp-portal[class*="pp-role-"] .outline-bg { border-color:var(--primary); color:var(--primary-dark); }
+.pp-portal[class*="pp-role-"] .pp-quick:hover { background:var(--role-soft,#f5fbfa); }
+.pp-portal button:disabled { opacity:.55; cursor:not-allowed; }
+
+.pp-role-administrador { --primary:#956018; --primary-dark:#70450c; --primary-light:#e2ba78; --bg-light:#fbf5e9; --role-tint:#f8e7c4; --role-soft:#fff9ed; }
+
+.pp-role-superadministrador { --primary:#684493; --primary-dark:#4d306e; --primary-light:#c8b0e6; --bg-light:#f5f0fc; --role-tint:#e9dcf8; --role-soft:#faf6ff; }

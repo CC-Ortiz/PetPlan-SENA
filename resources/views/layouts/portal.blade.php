@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
 </head>
-<body class="pp-portal">
+<body class="pp-portal pp-role-{{ strtolower(session('petplan_usuario.rol', 'usuario')) }}">
 @php
     $usuario = session('petplan_usuario', []);
     $rol = $usuario['rol'] ?? '';
