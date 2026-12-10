@@ -31,6 +31,7 @@ public class PetPlanController {
  @GetMapping("/veterinarios") public Object veterinarios(@AuthenticationPrincipal CuentaService.Actor actor){return vets.veterinarios(actor);}
  @PostMapping("/veterinarios") @ResponseStatus(HttpStatus.NO_CONTENT) public void vet(@AuthenticationPrincipal CuentaService.Actor actor,@RequestBody Map<String,Object>d){vets.crearVet(actor,d);}
  @PutMapping("/veterinarios/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void editarVet(@AuthenticationPrincipal CuentaService.Actor actor,@PathVariable long id,@RequestBody Map<String,Object>d){vets.editarVet(actor,id,d);}
+ @GetMapping("/agenda/profesionales") public Object profesionales(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam long clinicaId){return clinica.profesionales(actor,clinicaId);}
  @GetMapping("/citas") public Object citas(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam Map<String,String> f){return clinica.citas(actor,f);}
  @GetMapping("/citas/{id}") public Object cita(@AuthenticationPrincipal CuentaService.Actor actor,@PathVariable long id){return clinica.cita(actor,id);}
  @PostMapping("/citas") @ResponseStatus(HttpStatus.CREATED) public Object agendar(@AuthenticationPrincipal CuentaService.Actor actor,@RequestBody Map<String,Object>d){return Map.of("codigo_cita",clinica.agendar(actor,d));}

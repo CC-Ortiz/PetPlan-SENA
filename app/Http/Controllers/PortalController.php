@@ -39,7 +39,7 @@ class PortalController extends Controller {
             if ($datos !== null) {
                 $fecha = fn($valor) => is_numeric($valor)
                     ? \Illuminate\Support\Carbon::createFromTimestampMs((int)$valor)
-                    : \Illuminate\Support\Carbon::parse($valor);
+                    : \Illuminate\Support\Carbon::parse($valor,'America/Bogota');
                 $citas = array_values(array_filter($datos,fn($c) => $fecha($c['fecha'])->isFuture()));
                 usort($citas,fn($a,$b) => $fecha($a['fecha'])->getTimestamp() <=> $fecha($b['fecha'])->getTimestamp());
                 foreach ($citas as &$cita) $cita['fecha_panel'] = $fecha($cita['fecha'])->format('d/m/Y - h:i A');
@@ -71,6 +71,7 @@ class PortalController extends Controller {
             $stat('Veterinarios','🩺','outline-bg','cuentas',$veterinarios === null ? null : count($veterinarios));
             $acceso('Gestión de Cuentas','Administra las cuentas autorizadas.','👥','cuentas');
         }
+        if (in_array($rol,['VETERINARIO','ADMINISTRADOR'],true)) $acceso('Disponibilidad','Configura los horarios de atención.','🕒','agenda.configuracion');
         $acceso('Mi Perfil','Consulta o actualiza tus datos personales.','👤','perfil');
         return view('portal.dashboard',compact('estadisticas','accesos','avisos','citas','clinicas'));
     }
@@ -92,9 +93,21 @@ class PortalController extends Controller {
     public function crearAdmin(Request $r) { $d=$this->api->request('POST','/administradores',$this->cuenta($r));return redirect()->route('cuentas')->with('status','Administrador creado: código '.$d['codigo_usuario'].'. Asigna la clínica en PETPLAN_ADMIN_CLINICAS.'); }
     public function crearVet(Request $r) { return $this->ok('POST','/veterinarios',$this->cuenta($r),'cuentas'); }
     public function editarVet(Request $r,$id) { return $this->ok('PUT','/veterinarios/'.$id,$r->only('nombres','apellidos','numero_contacto','num_licencia'),'cuentas'); }
+    public function disponibilidad() { return view('portal.disponibilidad',$this->get('/agenda/configuracion')); }
+    public function guardarHorario(Request $r) { return $this->ok('PUT','/agenda/horario',$r->only('dia','inicio','fin','cerrado'),'agenda.configuracion'); }
+    public function guardarProcedimiento(Request $r) { return $this->ok('POST','/agenda/procedimientos',$r->only('nombre','duracion_minutos'),'agenda.configuracion'); }
     public function citas(Request $r) { return view('portal.citas',['citas'=>$this->get('/citas',$r->only('desde','hasta','estado','veterinaria')),'clinicas'=>$this->get('/veterinarias')]); }
-    public function agendar() { return view('portal.agendar',['clinicas'=>$this->get('/veterinarias')]); }
-    public function crearCita(Request $r) { return $this->ok('POST','/citas',$r->only('tipo_cita','descripcion','fecha','codigo_veterinarias'),'citas.index'); }
+    public function agendar(Request $r) {
+        $clinicas=$this->get('/veterinarias'); $seleccion=(int)$r->query('veterinaria',old('codigo_veterinarias',0));
+        $profesionales=$seleccion?$this->get('/agenda/profesionales',['clinicaId'=>$seleccion]):[];
+        $procedimientos=$seleccion?$this->get('/agenda/procedimientos',['clinicaId'=>$seleccion]):[];
+        $profesional=(int)$r->query('profesional',old('codigo_veterinario',0));
+        $procedimiento=(int)$r->query('procedimiento',old('codigo_procedimiento',0));
+        $dia=$r->query('dia',old('fecha')?substr(old('fecha'),0,10):now('America/Bogota')->toDateString());
+        $turnos=$seleccion && $profesional && $procedimiento && $dia ? $this->get('/agenda/turnos',['clinicaId'=>$seleccion,'veterinarioId'=>$profesional,'procedimientoId'=>$procedimiento,'dia'=>$dia]):null;
+        return view('portal.agendar',compact('clinicas','seleccion','profesionales','procedimientos','profesional','procedimiento','dia','turnos')+['mascotas'=>$this->get('/mascotas')]);
+    }
+    public function crearCita(Request $r) { return $this->ok('POST','/citas',$r->only('codigo_procedimiento','descripcion','fecha','codigo_veterinarias','codigo_mascota','codigo_veterinario'),'citas.index'); }
     public function reprogramar(Request $r,$id) { return $this->ok('PUT','/citas/'.$id,$r->only('fecha'),'citas.index'); }
     public function cancelar($id) { return $this->ok('DELETE','/citas/'.$id,[],'citas.index'); }
     public function aceptar($id) { return $this->ok('POST','/citas/'.$id.'/aceptar',[],'citas.index'); }

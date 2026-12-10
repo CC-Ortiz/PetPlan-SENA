@@ -22,6 +22,7 @@
         ['historial.index','historial.*','📋','Historial Clínico',['USUARIO']],
         ['veterinarias.index','veterinarias.*','🏥','Veterinarias',['USUARIO','VETERINARIO','ADMINISTRADOR','SUPERADMINISTRADOR']],
         ['cuentas','cuentas','👥','Gestión de Cuentas',['ADMINISTRADOR','SUPERADMINISTRADOR']],
+        ['agenda.configuracion','agenda.*','🕒','Disponibilidad',['VETERINARIO','ADMINISTRADOR']],
         ['perfil','perfil*','👤','Mi Perfil',['USUARIO','VETERINARIO','ADMINISTRADOR','SUPERADMINISTRADOR']],
     ];
 @endphp
