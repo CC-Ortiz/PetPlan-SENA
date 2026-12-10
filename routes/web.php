@@ -39,6 +39,13 @@ Route::middleware(PortalAuth::class.':USUARIO,VETERINARIO')->group(function(){
  Route::get('/historial',[PortalController::class,'historial'])->name('historial.index');
  Route::get('/reportes/historial',[PortalController::class,'reporte'])->name('historial.pdf');
 });
+Route::middleware(PortalAuth::class.':ADMINISTRADOR,VETERINARIO')->group(function(){
+ Route::get('/disponibilidad',[PortalController::class,'disponibilidad'])->name('agenda.configuracion');
+ Route::put('/disponibilidad/horario',[PortalController::class,'guardarHorario'])->name('agenda.horario');
+});
+Route::middleware(PortalAuth::class.':ADMINISTRADOR')->group(function(){
+ Route::post('/disponibilidad/procedimientos',[PortalController::class,'guardarProcedimiento'])->name('agenda.procedimientos');
+});
 Route::middleware(PortalAuth::class.':VETERINARIO')->group(function(){
  Route::post('/citas/{id}/aceptar',[PortalController::class,'aceptar'])->whereNumber('id')->name('citas.aceptar');
  Route::get('/citas/{id}/historia',[PortalController::class,'historiaForm'])->whereNumber('id')->name('historias.create');

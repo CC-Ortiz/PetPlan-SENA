@@ -31,6 +31,7 @@ public class PetPlanController {
  @GetMapping("/veterinarios") public Object veterinarios(@AuthenticationPrincipal CuentaService.Actor actor){return vets.veterinarios(actor);}
  @PostMapping("/veterinarios") @ResponseStatus(HttpStatus.NO_CONTENT) public void vet(@AuthenticationPrincipal CuentaService.Actor actor,@RequestBody Map<String,Object>d){vets.crearVet(actor,d);}
  @PutMapping("/veterinarios/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void editarVet(@AuthenticationPrincipal CuentaService.Actor actor,@PathVariable long id,@RequestBody Map<String,Object>d){vets.editarVet(actor,id,d);}
+ @GetMapping("/agenda/profesionales") public Object profesionales(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam long clinicaId){return clinica.profesionales(actor,clinicaId);}
  @GetMapping("/citas") public Object citas(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam Map<String,String> f){return clinica.citas(actor,f);}
  @GetMapping("/citas/{id}") public Object cita(@AuthenticationPrincipal CuentaService.Actor actor,@PathVariable long id){return clinica.cita(actor,id);}
  @PostMapping("/citas") @ResponseStatus(HttpStatus.CREATED) public Object agendar(@AuthenticationPrincipal CuentaService.Actor actor,@RequestBody Map<String,Object>d){return Map.of("codigo_cita",clinica.agendar(actor,d));}
@@ -40,5 +41,6 @@ public class PetPlanController {
  @PostMapping("/citas/{id}/historia") @ResponseStatus(HttpStatus.NO_CONTENT) public void historia(@AuthenticationPrincipal CuentaService.Actor actor,@PathVariable long id,@RequestBody Map<String,Object>d){clinica.historia(actor,id,d);}
  @GetMapping("/historial") public Object historial(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam Map<String,String> f){return clinica.historiales(actor,f);}
  @GetMapping("/citas/{id}/mascotas") public Object mascotasCita(@AuthenticationPrincipal CuentaService.Actor actor,@PathVariable long id){return clinica.mascotasCita(actor,id);}
- @GetMapping("/reportes/historial") public ResponseEntity<byte[]> reporte(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam Map<String,String> f)throws IOException{return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header("Content-Disposition","attachment; filename=petplan-historial.pdf").body(reportes.generar(clinica.historiales(actor,f)));}
+ private Map<String,String> filtrosReporte(CuentaService.Actor actor,Map<String,String> f){var filtros=new HashMap<>(f);if(actor.rol().equals(USUARIO))filtros.remove("cita");return filtros;}
+ @GetMapping("/reportes/historial") public ResponseEntity<byte[]> reporte(@AuthenticationPrincipal CuentaService.Actor actor,@RequestParam Map<String,String> f)throws IOException{return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header("Content-Disposition","attachment; filename=petplan-historial.pdf").body(reportes.generar(clinica.historiales(actor,f),filtrosReporte(actor,f)));}
 }

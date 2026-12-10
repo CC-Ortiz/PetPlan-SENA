@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
 </head>
-<body class="pp-portal">
+<body class="pp-portal pp-role-{{ strtolower(session('petplan_usuario.rol', 'usuario')) }}">
 @php
     $usuario = session('petplan_usuario', []);
     $rol = $usuario['rol'] ?? '';
@@ -22,6 +22,7 @@
         ['historial.index','historial.*','📋','Historial Clínico',['USUARIO']],
         ['veterinarias.index','veterinarias.*','🏥','Veterinarias',['USUARIO','VETERINARIO','ADMINISTRADOR','SUPERADMINISTRADOR']],
         ['cuentas','cuentas','👥','Gestión de Cuentas',['ADMINISTRADOR','SUPERADMINISTRADOR']],
+        ['agenda.configuracion','agenda.*','🕒','Disponibilidad',['VETERINARIO','ADMINISTRADOR']],
         ['perfil','perfil*','👤','Mi Perfil',['USUARIO','VETERINARIO','ADMINISTRADOR','SUPERADMINISTRADOR']],
     ];
 @endphp
